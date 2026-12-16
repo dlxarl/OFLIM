@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let previewDimensions = { width: 1920, height: 1080 };
   let currentFileName = 'Untitled_Negative.jpg';
   let activePresetIndex = 0;
-  let activeFilmSize = FILM_SIZES[1]; // 35mm
+  let activeFilmSize = FILM_SIZES[0]; // 135
   let activeColorFilter = COLOUR_FILTERS[0]; // Panchromatic
   let grainSeed = 1337;
   let isComparing = false;
@@ -185,11 +185,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Apply film size
     if (state.filmSizeId && state.filmSizeId !== activeFilmSize.id) {
-      activeFilmSize = FILM_SIZES.find(s => s.id === state.filmSizeId) || FILM_SIZES[1];
+      activeFilmSize = FILM_SIZES.find(s => s.id === state.filmSizeId) || FILM_SIZES[0];
       filmSizeControl.querySelectorAll('.segmented-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.size === activeFilmSize.id);
       });
-      if (metricGrainFactor) metricGrainFactor.textContent = `${activeFilmSize.factor.toFixed(2)}× SCALE`;
+      if (metricGrainFactor) metricGrainFactor.textContent = activeFilmSize.label;
     }
 
     // Apply color filter
@@ -300,9 +300,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       filmSizeControl.querySelectorAll('.segmented-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      activeFilmSize = FILM_SIZES.find(s => s.id === sizeId) || FILM_SIZES[1];
-      if (metricGrainFactor) metricGrainFactor.textContent = `${activeFilmSize.factor.toFixed(2)}× SCALE`;
-      showToast(`Format: ${activeFilmSize.name} (${activeFilmSize.desc})`);
+      activeFilmSize = FILM_SIZES.find(s => s.id === sizeId) || FILM_SIZES[0];
+      if (metricGrainFactor) metricGrainFactor.textContent = activeFilmSize.label;
+      showToast(`Format: ${activeFilmSize.desc}`);
       triggerRender();
     });
   });
@@ -416,6 +416,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       dropZone.style.display = 'none';
       canvasHolder.style.display = 'flex';
+      document.body.classList.add('has-negative');
 
       const origW = img.naturalWidth || img.width;
       const origH = img.naturalHeight || img.height;
@@ -485,8 +486,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 8. Sidebar Toggle (Default: Open)
-  let isSidebarOpen = true;
+  // 8. Advanced Settings Drawer Toggle (Default: Closed, opened from the console bar)
+  let isSidebarOpen = false;
   function toggleSidebar(forceState) {
     if (typeof forceState === 'boolean') {
       isSidebarOpen = forceState;
@@ -823,82 +824,5 @@ document.addEventListener('DOMContentLoaded', () => {
     onZoomFit: resetZoom
   });
 
-  // 14. Create Architectural Demo Negative for Launch
-  function createDemoPhoto() {
-    const demoCanvas = document.createElement('canvas');
-    demoCanvas.width = 1600;
-    demoCanvas.height = 1060;
-    const ctx = demoCanvas.getContext('2d');
-
-    const sky = ctx.createLinearGradient(0, 0, 0, 700);
-    sky.addColorStop(0, '#0c2438');
-    sky.addColorStop(0.5, '#2e5a7a');
-    sky.addColorStop(0.8, '#8b6354');
-    sky.addColorStop(1, '#d4a373');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 1600, 1060);
-
-    const sunGlow = ctx.createRadialGradient(800, 380, 20, 800, 380, 220);
-    sunGlow.addColorStop(0, '#ffffff');
-    sunGlow.addColorStop(0.3, '#fff4e0');
-    sunGlow.addColorStop(0.7, 'rgba(255, 220, 180, 0.4)');
-    sunGlow.addColorStop(1, 'rgba(255, 200, 150, 0)');
-    ctx.fillStyle = sunGlow;
-    ctx.beginPath();
-    ctx.arc(800, 380, 220, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Brutalist architecture
-    ctx.fillStyle = '#1c2128';
-    ctx.beginPath();
-    ctx.moveTo(0, 1060);
-    ctx.lineTo(0, 480);
-    ctx.lineTo(380, 320);
-    ctx.lineTo(600, 580);
-    ctx.lineTo(820, 440);
-    ctx.lineTo(1050, 620);
-    ctx.lineTo(1600, 380);
-    ctx.lineTo(1600, 1060);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#11151a';
-    ctx.fillRect(160, 320, 220, 480);
-
-    ctx.fillStyle = '#dcdcd5';
-    for (let i = 0; i < 12; i++) {
-      ctx.fillRect(160, 350 + i * 36, 180, 16);
-    }
-
-    ctx.fillStyle = '#0a0d11';
-    ctx.beginPath();
-    ctx.moveTo(0, 620);
-    ctx.lineTo(240, 780);
-    ctx.lineTo(460, 680);
-    ctx.lineTo(720, 850);
-    ctx.lineTo(0, 1060);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#050709';
-    ctx.fillRect(940, 420, 8, 400);
-    ctx.beginPath();
-    ctx.arc(944, 425, 14, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#0e1217';
-    ctx.beginPath();
-    ctx.arc(720, 660, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(714, 672, 12, 45);
-
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(780, 720, 110, 14, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    loadImage(demoCanvas.toDataURL('image/jpeg', 0.96), 'Brutalist_Negative_1976.jpg');
-  }
-
-  createDemoPhoto();
+  // 14. Launch with the empty open-negative menu (no demo photo is loaded)
 });

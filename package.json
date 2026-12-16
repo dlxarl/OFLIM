@@ -1,11 +1,12 @@
 {
   "name": "oflim-desktop",
-  "version": "1.10.3",
+  "version": "2.0.0",
   "description": "OFLIM — Silver Bromide B&W Film Simulation & Darkroom Processor",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:mac": "electron-packager . OFLIM --platform=darwin --arch=arm64 --icon=build/icon --out=dist --overwrite --app-bundle-id=com.oflim.desktop --app-category-type=public.app-category.photography --build-version=1.10.3 --app-version=1.10.3 --prune=true"
+    "build:mac": "electron-packager . OFLIM --platform=darwin --arch=arm64 --icon=build/icon --out=dist --overwrite --app-bundle-id=com.oflim.desktop --app-category-type=public.app-category.photography --build-version=1.10.3 --app-version=1.10.3 --prune=true",
+    "build:win": "electron-packager . OFLIM --platform=win32 --arch=x64 --icon=build/icon.ico --out=dist --overwrite --build-version=1.10.3 --app-version=1.10.3 --prune=true"
   },
   "keywords": [
     "oflim",

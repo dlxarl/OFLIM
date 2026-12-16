@@ -6,377 +6,424 @@
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>OFLIM</title>
+  <!-- Resolves light / dark theme before first paint (no flash) -->
+  <script src="ui/theme.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-  <!-- Clean, Minimal Technical Header: Brand on left, Action Buttons on right -->
-  <header class="app-header">
-    <div class="header-left">
-      <span class="brand-name">OFLIM</span>
-    </div>
-
-    <div class="header-actions">
-      <button class="tech-btn" id="btnOpen" title="Open Image File (Cmd+O)">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
-        </svg>
-        <span>OPEN [O]</span>
-      </button>
-
-      <button class="tech-btn icon-only" id="btnUndo" title="Undo Last Adjustment (Cmd+Z)">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="1 4 1 10 7 10"></polyline>
-          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-        </svg>
-      </button>
-
-      <button class="tech-btn icon-only" id="btnRedo" title="Redo Adjustment (Cmd+Shift+Z / Cmd+Y)">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="23 4 23 10 17 10"></polyline>
-          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-        </svg>
-      </button>
-
-      <button class="tech-btn" id="btnSplitCompare" title="Interactive Split Compare (C)">
-        <span>SPLIT [C]</span>
-      </button>
-
-      <button class="tech-btn" id="btnCompare" title="Click to toggle or hold Spacebar to compare">
-        <span>COMPARE [SPACE]</span>
-      </button>
-
-      <button class="tech-btn" id="btnReset" title="Reset all darkroom sliders (R / Cmd+R)">
-        <span>RESET [R]</span>
-      </button>
-
-      <button class="tech-btn" id="btnToggleSidebar" title="Toggle Control Sidebar (Tab / \)">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-          <line x1="15" y1="3" x2="15" y2="21"></line>
-        </svg>
-        <span>PANEL [TAB]</span>
-      </button>
-
-      <button class="tech-btn primary" id="btnExport" title="Export Processed Master (Cmd+S)">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-        <span>EXPORT [S]</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- Main Darkroom Stage -->
   <main class="app-workspace">
-    <!-- Viewport Container -->
+
+    <!-- ================= Stage: image viewport ================= -->
     <section class="viewport-container">
+
+      <!-- Window drag strip -->
+      <header class="app-header">
+      </header>
+
       <div class="canvas-wrapper" id="canvasWrapper">
-        <!-- Floating Zoom & Pan HUD Overlay -->
+        <!-- Zoom HUD (only visible once a negative is loaded) -->
         <div class="viewport-zoom-hud" id="zoomHud">
-          <button class="zoom-hud-btn" id="btnZoomOut" title="Zoom Out (Cmd - / Wheel)">−</button>
+          <button class="zoom-hud-btn" id="btnZoomOut" title="Zoom Out (Cmd - / Wheel)" aria-label="Zoom out">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"></path></svg>
+          </button>
           <span class="zoom-hud-value" id="valZoomLevel" title="Double click to reset 100%">100%</span>
-          <button class="zoom-hud-btn" id="btnZoomIn" title="Zoom In (Cmd + / Wheel)">+</button>
-          <button class="zoom-hud-btn fit-btn" id="btnZoomFit" title="Fit to Viewport (0)">FIT</button>
+          <button class="zoom-hud-btn" id="btnZoomIn" title="Zoom In (Cmd + / Wheel)" aria-label="Zoom in">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"></path></svg>
+          </button>
+          <button class="zoom-hud-btn fit-btn" id="btnZoomFit" title="Fit to Viewport (0)">Fit</button>
         </div>
 
-        <!-- Empty State / Drop Target -->
+        <!-- Empty state: open menu -->
         <div class="drop-zone" id="dropZone">
           <div class="drop-reticle">
-            <div class="reticle-corner top-left"></div>
-            <div class="reticle-corner top-right"></div>
-            <div class="reticle-corner bottom-left"></div>
-            <div class="reticle-corner bottom-right"></div>
-
-            <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <circle cx="8.5" cy="8.5" r="1.5"></circle>
-              <polyline points="21 15 16 10 5 21"></polyline>
-            </svg>
-            <h2 class="drop-title">LOAD SOURCE NEGATIVE</h2>
-            <p class="drop-sub">Drag and drop raw photo, JPEG, PNG, or TIFF</p>
-            <div class="drop-meta-tag">OFLIM · 19 B&amp;W SILVER BROMIDE EMULSIONS</div>
+            <span class="drop-kicker">OFLIM · B&amp;W silver bromide darkroom</span>
+            <h2 class="drop-title">Open a<br>negative</h2>
+            <p class="drop-sub">Drop a RAW, JPEG, PNG or TIFF anywhere in the window</p>
+            <span class="drop-btn">
+              <svg class="ico" viewBox="0 0 24 24">
+                <path d="M12 16V4"></path>
+                <path d="m7 9 5-5 5 5"></path>
+                <path d="M4 20h16"></path>
+              </svg>
+              Choose file
+              <kbd>O</kbd>
+            </span>
           </div>
           <input type="file" id="fileInput" accept="image/*" style="display: none;">
         </div>
 
-        <!-- Render Target Canvas -->
+        <!-- Render target -->
         <div class="canvas-holder" id="canvasHolder" style="display: none;">
           <canvas id="mainCanvas"></canvas>
           <div class="split-slider-handle" id="splitHandle" style="display: none;">
             <div class="split-line"></div>
-            <div class="split-pill">
-              <span>RAW</span>
-              <span class="split-arrow">◂▸</span>
-              <span>OFLIM</span>
+            <span class="split-tag split-tag-before">Raw</span>
+            <span class="split-tag split-tag-after" id="splitPresetTag">AX4</span>
+            <span class="split-grip" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active emulsion plate (bottom-left) -->
+      <div class="preset-plate" aria-live="polite">
+        <span class="pp-brand">OFLIM</span>
+        <div class="pp-code-row">
+          <span class="pp-code" id="plateCode">KTX</span>
+          <span class="pp-tag">PRESET</span>
+        </div>
+        <div class="pp-name">
+          <span id="plateBrand">Kodak</span>
+          <span id="plateName">4OO TX</span>
+        </div>
+        <div class="pp-meta">
+          <span id="plateYear">2OO3 EXPIRED</span>
+          <span class="pp-tag" id="plateIso">ISO 400</span>
+        </div>
+      </div>
+
+      <!-- ================= Advanced drawer (closed on launch) ================= -->
+      <aside class="control-sidebar collapsed" aria-label="Advanced settings">
+        <div class="drawer-head">
+          <div>
+            <span class="drawer-kicker">Darkroom</span>
+            <h3 class="drawer-title">Advanced</h3>
+          </div>
+          <button class="drawer-close" id="btnCloseAdvanced" title="Close (Tab / Esc)" aria-label="Close advanced settings">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Tone curve -->
+        <div class="sidebar-section">
+          <div class="section-header">
+            <span class="section-title"><i>01</i> Tone curve</span>
+            <span class="section-metric" id="presetYearBadge">2OO3 EXPIRED</span>
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-name">Contrast (gamma)</span>
+              <div class="control-stepper">
+                <button class="btn-step" data-target="sliderContrast" data-step="-0.05">−</button>
+                <span class="control-value" id="valContrast">0.00</span>
+                <button class="btn-step" data-target="sliderContrast" data-step="0.05">+</button>
+              </div>
+            </div>
+            <div class="slider-container">
+              <input type="range" id="sliderContrast" min="-1" max="1" step="0.02" value="0">
+              <div class="slider-ticks">
+                <span>-1</span><span>-0.5</span><span class="center">0</span><span>+0.5</span><span>+1</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-name">Highlight shoulder</span>
+              <div class="control-stepper">
+                <button class="btn-step" data-target="sliderHighlights" data-step="-0.05">−</button>
+                <span class="control-value" id="valHighlights">0.00</span>
+                <button class="btn-step" data-target="sliderHighlights" data-step="0.05">+</button>
+              </div>
+            </div>
+            <div class="slider-container">
+              <input type="range" id="sliderHighlights" min="-1" max="1" step="0.02" value="0">
+              <div class="slider-ticks">
+                <span>-1</span><span>-0.5</span><span class="center">0</span><span>+0.5</span><span>+1</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-name">Shadow toe</span>
+              <div class="control-stepper">
+                <button class="btn-step" data-target="sliderShadows" data-step="-0.05">−</button>
+                <span class="control-value" id="valShadows">0.00</span>
+                <button class="btn-step" data-target="sliderShadows" data-step="0.05">+</button>
+              </div>
+            </div>
+            <div class="slider-container">
+              <input type="range" id="sliderShadows" min="-1" max="1" step="0.02" value="0">
+              <div class="slider-ticks">
+                <span>-1</span><span>-0.5</span><span class="center">0</span><span>+0.5</span><span>+1</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Bottom Authentic 35mm Film Canister Carousel -->
-      <footer class="film-dock">
-        <div class="film-dock-header">
-          <div class="dock-title-group">
-            <span class="film-dock-title">Panchromatic &amp; Instant Stocks</span>
-            <span class="film-dock-count">19 EMULSIONS</span>
+        <!-- Silver grain -->
+        <div class="sidebar-section">
+          <div class="section-header">
+            <span class="section-title"><i>02</i> Silver grain</span>
+            <button class="btn-action-small" id="btnNewSeed">Re-seed</button>
           </div>
-          <div class="dock-shortcuts">
-            <span>SHORTCUTS:</span> <code>[</code> PREV <code>]</code> NEXT
+
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-name">Shadow grain <span class="zone-tag">L</span></span>
+              <span class="control-value" id="valGrainL">100%</span>
+            </div>
+            <div class="slider-container">
+              <input type="range" id="sliderGrainL" min="0" max="2" step="0.05" value="1">
+              <div class="slider-ticks">
+                <span>0%</span><span>50%</span><span class="center">100%</span><span>150%</span><span>200%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-name">Midtone grain <span class="zone-tag">M</span></span>
+              <span class="control-value" id="valGrainM">100%</span>
+            </div>
+            <div class="slider-container">
+              <input type="range" id="sliderGrainM" min="0" max="2" step="0.05" value="1">
+              <div class="slider-ticks">
+                <span>0%</span><span>50%</span><span class="center">100%</span><span>150%</span><span>200%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-name">Highlight grain <span class="zone-tag">R</span></span>
+              <span class="control-value" id="valGrainR">100%</span>
+            </div>
+            <div class="slider-container">
+              <input type="range" id="sliderGrainR" min="0" max="2" step="0.05" value="1">
+              <div class="slider-ticks">
+                <span>0%</span><span>50%</span><span class="center">100%</span><span>150%</span><span>200%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <span class="control-name">Grain particle scale</span>
+              <span class="control-value" id="valGrainScale">1.00×</span>
+            </div>
+            <div class="slider-container">
+              <input type="range" id="sliderGrainScale" min="0.5" max="2" step="0.05" value="1">
+              <div class="slider-ticks">
+                <span>0.5×</span><span class="center">1.0×</span><span>1.5×</span><span>2.0×</span>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="film-carousel" id="filmCarousel">
-          <!-- Populated dynamically via JS with authentic 2-tone DX cassette tabs -->
+
+        <!-- Negative telemetry -->
+        <div class="sidebar-section telemetry-section">
+          <div class="section-header">
+            <span class="section-title"><i>03</i> Negative</span>
+            <span class="section-metric" id="metaFormat">JPEG · 8-BIT</span>
+          </div>
+
+          <div class="telemetry-file-card">
+            <span class="t-key">Source</span>
+            <span class="file-card-name" id="metaFilename" title="No file loaded">Untitled_Negative.jpg</span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="telemetry-item">
+              <span class="t-key">Dimensions</span>
+              <span class="t-val" id="metaDimensions">0 × 0 px</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="t-key">Resolution</span>
+              <span class="t-val" id="metaResolution">0.0 MP</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="t-key">Aspect ratio</span>
+              <span class="t-val" id="metaAspect">—</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="t-key">Emulsion code</span>
+              <span class="t-val" id="metaEmulsionCode">KTX-400</span>
+            </div>
+            <div class="telemetry-item full-width">
+              <span class="t-key">Process engine</span>
+              <span class="t-val engine">OFLIM Core-Sensitometry v2.0.0</span>
+            </div>
+          </div>
         </div>
-      </footer>
+      </aside>
     </section>
 
-    <!-- Right Precision Engineering Sidebar -->
-    <aside class="control-sidebar">
-      <!-- 1. Film Format Acutance -->
-      <div class="sidebar-section">
-        <div class="section-header">
-          <span class="section-title">01. FILM FORMAT</span>
-          <span class="section-metric" id="metricGrainFactor">1.00× SCALE</span>
-        </div>
-        <div class="segmented-control" id="filmSizeControl">
-          <button class="segmented-btn" data-size="half">HALF [1]</button>
-          <button class="segmented-btn active" data-size="35mm">35mm [2]</button>
-          <button class="segmented-btn" data-size="120">120 [3]</button>
-          <button class="segmented-btn" data-size="large">4×5 [4]</button>
-        </div>
+    <!-- ================= Film stock strip ================= -->
+    <div class="film-dock" title="Film stock — [ previous · ] next">
+      <div class="film-carousel" id="filmCarousel">
+        <!-- Populated dynamically via JS -->
       </div>
+    </div>
 
-      <!-- 2. Darkroom Sensitometry Base Controls -->
-      <div class="sidebar-section">
-        <div class="section-header">
-          <span class="section-title">02. SENSITOMETRY &amp; PROCESS</span>
-          <span class="section-metric" id="presetYearBadge">2OO3 EXPIRED</span>
+    <!-- ================= Console bar ================= -->
+    <footer class="console-bar">
+      <!-- Full-width value scale (opens from a console control) -->
+      <div class="fullbar" id="fullbar" role="listbox" aria-hidden="true">
+        <div class="fullbar-track" id="fullbarTrack"></div>
+        <button class="fullbar-done" id="fullbarDone" type="button">Done</button>
+      </div>
+      <div class="console-controls">
+
+        <!-- Colour filter -->
+        <div class="console-item" data-pop="filter">
+          <button class="console-control" aria-haspopup="dialog" aria-expanded="false">
+            <span class="cc-value"><span class="cc-swatch" id="ccFilterSwatch"></span></span>
+            <span class="cc-label">Colour Filter</span>
+          </button>
+          <div class="console-pop" role="dialog" aria-label="Colour filter">
+            <div class="pop-head">
+              <span class="pop-title">Colour filter</span>
+              <span class="section-metric" id="activeFilterMetric">PANCHROMATIC</span>
+            </div>
+            <div class="optical-filters-grid" id="filterChipsGrid">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Film size -->
+        <div class="console-item" data-pop="size">
+          <button class="console-control" aria-haspopup="dialog" aria-expanded="false">
+            <span class="cc-value" id="ccFilmSize">135<sup>MM</sup></span>
+            <span class="cc-label">Film Size</span>
+          </button>
+          <div class="console-pop" role="dialog" aria-label="Film size">
+            <div class="pop-head">
+              <span class="pop-title">Film size</span>
+              <span class="section-metric" id="metricGrainFactor">35MM SMALL FORMAT</span>
+            </div>
+            <div class="segmented-control" id="filmSizeControl">
+              <button class="segmented-btn active" data-size="135"><b>135</b><kbd>1</kbd></button>
+              <button class="segmented-btn" data-size="120"><b>120</b><kbd>2</kbd></button>
+              <button class="segmented-btn" data-size="4x5"><b>4×5</b><kbd>3</kbd></button>
+            </div>
+          </div>
         </div>
 
         <!-- Density -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">DENSITY</span>
-            <div class="control-stepper">
-              <button class="btn-step" data-target="sliderDensity" data-step="-0.10">−</button>
-              <span class="control-value" id="valDensity">0.00 EV</span>
-              <button class="btn-step" data-target="sliderDensity" data-step="0.10">+</button>
-            </div>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderDensity" min="-2" max="2" step="0.05" value="0">
-            <div class="slider-ticks">
-              <span>-2</span><span>-1</span><span class="center">0</span><span>+1</span><span>+2</span>
+        <div class="console-item" data-pop="density">
+          <button class="console-control" aria-haspopup="dialog" aria-expanded="false">
+            <span class="cc-value" id="ccDensity">0</span>
+            <span class="cc-label">Density</span>
+          </button>
+          <div class="console-pop" role="dialog" aria-label="Density">
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="pop-title">Density</span>
+                <div class="control-stepper">
+                  <button class="btn-step" data-target="sliderDensity" data-step="-0.3333333333">−</button>
+                  <span class="control-value" id="valDensity">0.00 EV</span>
+                  <button class="btn-step" data-target="sliderDensity" data-step="0.3333333333">+</button>
+                </div>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="sliderDensity" min="-2" max="2" step="any" value="0">
+                <div class="slider-ticks">
+                  <span>-2</span><span>-1</span><span class="center">0</span><span>+1</span><span>+2</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Pull / Push -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">PULL / PUSH</span>
-            <div class="control-stepper">
-              <button class="btn-step" data-target="sliderPullPush" data-step="-0.5">−</button>
-              <span class="control-value" id="valPullPush">0.0 STOP</span>
-              <button class="btn-step" data-target="sliderPullPush" data-step="0.5">+</button>
-            </div>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderPullPush" min="-2" max="2" step="0.1" value="0">
-            <div class="slider-ticks">
-              <span>-2</span><span>-1</span><span class="center">0</span><span>+1</span><span>+2</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Contrast -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">CONTRAST (GAMMA)</span>
-            <div class="control-stepper">
-              <button class="btn-step" data-target="sliderContrast" data-step="-0.05">−</button>
-              <span class="control-value" id="valContrast">0.00</span>
-              <button class="btn-step" data-target="sliderContrast" data-step="0.05">+</button>
-            </div>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderContrast" min="-1" max="1" step="0.02" value="0">
-            <div class="slider-ticks">
-              <span>-1</span><span>-0.5</span><span class="center">0</span><span>+0.5</span><span>+1</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Highlights Shoulder -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">HIGHLIGHT SHOULDER</span>
-            <div class="control-stepper">
-              <button class="btn-step" data-target="sliderHighlights" data-step="-0.05">−</button>
-              <span class="control-value" id="valHighlights">0.00</span>
-              <button class="btn-step" data-target="sliderHighlights" data-step="0.05">+</button>
-            </div>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderHighlights" min="-1" max="1" step="0.02" value="0">
-            <div class="slider-ticks">
-              <span>-1</span><span>-0.5</span><span class="center">0</span><span>+0.5</span><span>+1</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Shadows Toe -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">SHADOW TOE</span>
-            <div class="control-stepper">
-              <button class="btn-step" data-target="sliderShadows" data-step="-0.05">−</button>
-              <span class="control-value" id="valShadows">0.00</span>
-              <button class="btn-step" data-target="sliderShadows" data-step="0.05">+</button>
-            </div>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderShadows" min="-1" max="1" step="0.02" value="0">
-            <div class="slider-ticks">
-              <span>-1</span><span>-0.5</span><span class="center">0</span><span>+0.5</span><span>+1</span>
+        <div class="console-item" data-pop="pullpush">
+          <button class="console-control" aria-haspopup="dialog" aria-expanded="false">
+            <span class="cc-value" id="ccPullPush">0</span>
+            <span class="cc-label">Pull/Push</span>
+          </button>
+          <div class="console-pop" role="dialog" aria-label="Pull / Push">
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="pop-title">Pull / Push</span>
+                <div class="control-stepper">
+                  <button class="btn-step" data-target="sliderPullPush" data-step="-0.3333333333">−</button>
+                  <span class="control-value" id="valPullPush">0.0 STOP</span>
+                  <button class="btn-step" data-target="sliderPullPush" data-step="0.3333333333">+</button>
+                </div>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="sliderPullPush" min="-2" max="2" step="any" value="0">
+                <div class="slider-ticks">
+                  <span>-2</span><span>-1</span><span class="center">0</span><span>+1</span><span>+2</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 3. Optical Lens Glass Filters -->
-      <div class="sidebar-section">
-        <div class="section-header">
-          <span class="section-title">03. OPTICAL LENS FILTERS</span>
-          <span class="section-metric" id="activeFilterMetric">PANCHROMATIC</span>
-        </div>
-        <div class="optical-filters-grid" id="filterChipsGrid">
-          <!-- Populated dynamically -->
-        </div>
-      </div>
-
-      <!-- 4. Multi-Zone Silver Halide Grain Composite -->
-      <div class="sidebar-section">
-        <div class="section-header">
-          <span class="section-title">04. SILVER GRAIN COMPOSITE</span>
-          <button class="btn-action-small" id="btnNewSeed">RE-SEED</button>
-        </div>
-
-        <!-- Shadow Grain (L) -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">SHADOW GRAIN [L]</span>
-            <span class="control-value" id="valGrainL">100%</span>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderGrainL" min="0" max="2" step="0.05" value="1">
-            <div class="slider-ticks">
-              <span>0%</span><span>50%</span><span class="center">100%</span><span>150%</span><span>200%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Midtone Grain (M) -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">MIDTONE GRAIN [M]</span>
-            <span class="control-value" id="valGrainM">100%</span>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderGrainM" min="0" max="2" step="0.05" value="1">
-            <div class="slider-ticks">
-              <span>0%</span><span>50%</span><span class="center">100%</span><span>150%</span><span>200%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Highlight Grain (R) -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">HIGHLIGHT GRAIN [R]</span>
-            <span class="control-value" id="valGrainR">100%</span>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderGrainR" min="0" max="2" step="0.05" value="1">
-            <div class="slider-ticks">
-              <span>0%</span><span>50%</span><span class="center">100%</span><span>150%</span><span>200%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Grain Scale -->
-        <div class="control-row">
-          <div class="control-meta">
-            <span class="control-name">GRAIN PARTICLE SCALE</span>
-            <span class="control-value" id="valGrainScale">1.00×</span>
-          </div>
-          <div class="slider-container">
-            <input type="range" id="sliderGrainScale" min="0.5" max="2" step="0.05" value="1">
-            <div class="slider-ticks">
-              <span>0.5×</span><span class="center">1.0×</span><span>1.5×</span><span>2.0×</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 5. Negative Telemetry Box (Clean, no wrapped filename, no live master badge) -->
-      <div class="sidebar-section telemetry-section">
-        <div class="section-header">
-          <span class="section-title">05. NEGATIVE TELEMETRY</span>
-        </div>
-
-        <!-- Full-Width File Identification Card -->
-        <div class="telemetry-file-card">
-          <div class="file-card-top">
-            <span class="file-card-label">SOURCE NEGATIVE</span>
-            <span class="file-card-format" id="metaFormat">JPEG · 8-BIT</span>
-          </div>
-          <div class="file-card-name-box">
-            <svg class="file-card-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
+      <!-- Actions -->
+      <div class="console-actions">
+        <div class="tool-row">
+          <button class="tool-btn" id="btnOpen" title="Open Image File (O / Cmd+O)" aria-label="Open">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.4l2 2h7.6A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"></path>
             </svg>
-            <span class="file-card-name" id="metaFilename" title="No file loaded">Untitled_Negative.jpg</span>
-          </div>
+          </button>
+          <button class="tool-btn" id="btnUndo" title="Undo Last Adjustment (Cmd+Z)" aria-label="Undo">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="M9 14 4 9l5-5"></path>
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+            </svg>
+          </button>
+          <button class="tool-btn" id="btnRedo" title="Redo Adjustment (Cmd+Shift+Z / Cmd+Y)" aria-label="Redo">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="m15 14 5-5-5-5"></path>
+              <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path>
+            </svg>
+          </button>
+          <span class="tool-sep" aria-hidden="true"></span>
+          <button class="tool-btn" id="btnSplitCompare" title="Split Compare (C)" aria-label="Split compare">
+            <svg class="ico" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16"></rect>
+              <path d="M12 4v16"></path>
+            </svg>
+          </button>
+          <button class="tool-btn" id="btnCompare" title="Compare with original (click, or hold Space)" aria-label="Compare">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+          <button class="tool-btn" id="btnReset" title="Reset adjustments (R / Cmd+R)" aria-label="Reset">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+          </button>
         </div>
 
-        <!-- Technical Metadata Grid -->
-        <div class="telemetry-grid">
-          <div class="telemetry-item">
-            <span class="t-key">DIMENSIONS</span>
-            <span class="t-val" id="metaDimensions">0 × 0 px</span>
-          </div>
-          <div class="telemetry-item">
-            <span class="t-key">RESOLUTION</span>
-            <span class="t-val" id="metaResolution">0.0 MP</span>
-          </div>
-          <div class="telemetry-item">
-            <span class="t-key">ASPECT RATIO</span>
-            <span class="t-val" id="metaAspect">—</span>
-          </div>
-          <div class="telemetry-item">
-            <span class="t-key">EMULSION CODE</span>
-            <span class="t-val" id="metaEmulsionCode">KTX-400</span>
-          </div>
-          <div class="telemetry-item full-width">
-            <span class="t-key">PROCESS ENGINE</span>
-            <span class="t-val engine">OFLIM Core-Sensitometry v0.1.0-alpha.1</span>
-          </div>
-        </div>
+        <button class="console-control advanced-btn" id="btnToggleSidebar" title="Advanced settings (Tab)">
+          <span class="cc-value">
+            <svg class="ico" viewBox="0 0 24 24">
+              <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path>
+              <circle cx="15" cy="6" r="2"></circle>
+              <circle cx="9" cy="12" r="2"></circle>
+              <circle cx="17" cy="18" r="2"></circle>
+            </svg>
+          </span>
+          <span class="cc-label">Advanced</span>
+        </button>
+
+        <button class="export-btn" id="btnExport" title="Export full-resolution master (S / Cmd+S)">
+          <span class="export-label">Export</span>
+          <span class="export-sub">Full-res master <kbd>S</kbd></span>
+        </button>
       </div>
-    </aside>
+    </footer>
   </main>
 
-  <!-- Technical Toast Notification -->
+  <!-- Toast Notification -->
   <div class="toast-notice" id="toastNotice">
-    <span class="toast-indicator">●</span>
+    <span class="toast-indicator"></span>
     <span id="toastMessage">Ready</span>
   </div>
 
@@ -388,6 +435,7 @@
   <script src="ui/telemetry.js"></script>
   <script src="ui/shortcuts.js"></script>
   <script src="renderer.js"></script>
+  <script src="ui/console.js"></script>
 </body>
 
 </html>

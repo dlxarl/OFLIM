@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveFile: (defaultName, dataUrl) => ipcRenderer.invoke('dialog:saveFile', { defaultName, dataUrl }),
   onMenuAction: (callback) => {
     ipcRenderer.on('menu:action', (event, action) => callback(action));
-  }
+  },
+  setTheme: (theme) => ipcRenderer.send('theme:set', theme)
 });

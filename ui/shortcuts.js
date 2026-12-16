@@ -111,11 +111,10 @@ class ShortcutManager {
       return;
     }
 
-    // 8. Film Formats: 1 (Half), 2 (35mm), 3 (120), 4 (4x5)
+    // 8. Film Formats: 1 (135), 2 (120), 3 (4x5)
     if (code === 'Digit1' || key === '1') { e.preventDefault(); if (this.handlers.onSelectFormat) this.handlers.onSelectFormat(0); return; }
     if (code === 'Digit2' || key === '2') { e.preventDefault(); if (this.handlers.onSelectFormat) this.handlers.onSelectFormat(1); return; }
     if (code === 'Digit3' || key === '3') { e.preventDefault(); if (this.handlers.onSelectFormat) this.handlers.onSelectFormat(2); return; }
-    if (code === 'Digit4' || key === '4') { e.preventDefault(); if (this.handlers.onSelectFormat) this.handlers.onSelectFormat(3); return; }
 
     // 9. Toggle Sidebar Panel: Tab or Backslash \
     if (code === 'Tab' || code === 'Backslash' || key === '\\') {

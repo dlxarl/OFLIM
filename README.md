@@ -8,12 +8,9 @@ OFLIM is a high-performance desktop application and darkroom console engineered 
 
 - **19 Authentic B&W Emulsions**: Faithfully modeled spectral sensitivity curves and silver bromide characteristics across historical Kodak, Fujifilm, Ilford, Agfa, Paterson, Shanghai, Adox, and Konica film stocks.
 - **Dual-Octave Isotropic Silver Halide Grain**: Non-repeating Box-Muller Gaussian noise sampling coupled with golden ratio ($\phi = 0.618033$) clustering that completely eliminates spatial aliasing, moiré patterns, and float precision banding.
-- **Physical Optical Lens Filters**: Panchromatic convolutions representing physical optical glass screw-on filters (Red, Orange, Yellow, Green, Aqua, Blue, Magenta).
-- **Format-Dependent Micro-Acutance**: Dynamic grain frequency scaling across 4 camera formats:
-  - `Half Frame` (1.60×) — Expressive, gritty street reportage grain.
-  - `35mm Standard` (1.00×) — Benchmark 35mm negative resolution.
-  - `120 Medium Format` (0.65×) — Tight, refined tonality.
-  - `4×5 Large Format` (0.40×) — Ultra-fine, velvety sheet film sharpness.
+- **Process definitions per emulsion** (`engine/presets.js`): base controls (contrast / highlights / shadows / texture), a 5-point tone curve, an 8-hue colour mix, physical film (highlight halation with Lighten / Soft Light / Addition blend, gelatin diffusion) and a grain definition per film size.
+- **Physical Optical Lens Filters**: Red, Orange, Yellow, Green, Aqua, Blue, Purple, Magenta.
+- **Film sizes 135 / 120 / 4×5**: each preset defines its own grain scaling, shadow / mid / highlight intensity and response, and grain softness for every format.
 - **Dual-Tier Asynchronous GPU Architecture**:
   - *Real-time viewport*: 2048px hardware preview via `createImageBitmap` delivering locked 60–120 FPS interaction even with 100+ megapixel source negatives.
   - *Pristine Master Export*: Dedicated offscreen WebGL pipeline that renders 100% full-resolution camera negatives.
@@ -22,7 +19,7 @@ OFLIM is a high-performance desktop application and darkroom console engineered 
   - Hold `Spacebar` inspection for instantaneous A/B comparison without mode toggling.
 - **Darkroom History Engine (Undo / Redo)**: Complete state stack preserving sliders, steppers, presets, filters, formats, and grain seeds with `Cmd/Ctrl + Z` and `Cmd/Ctrl + Shift + Z`.
 - **Fluid Canvas Navigation**: Multi-touch trackpad pinch-to-zoom, two-finger pan, mouse grab/drag, and floating Zoom HUD (`−`, `%`, `+`, `FIT`).
-- **Collapsible Console Sidebar**: Full-viewport focus mode toggled with `Tab` or `\`.
+- **Console Bar & Advanced Drawer**: Colour filter, film size, density and pull/push live in the bottom console; tone curve, grain and telemetry open in the Advanced drawer (`Tab` / `\`, `Esc` to close).
 
 ---
 
@@ -33,7 +30,7 @@ OFLIM uses a modular architecture with clean separation of concerns:
 ```
 agbr-app/
 ├── index.html              # Darkroom stage DOM, technical HUD, control layout
-├── style.css               # Precision design system inspired by 21st.dev dark console
+├── style.css               # Design tokens & components, light + dark themes
 ├── main.js                 # Electron main process, window lifecycle, OS menu, IPC bridge
 ├── preload.js              # Secure contextBridge exposing electronAPI to renderer
 ├── renderer.js             # Central darkroom orchestrator & event bus
@@ -43,6 +40,8 @@ agbr-app/
 │   └── processor.js        # WebGL 2.0 rendering engine & dual-octave grain synthesis
 │
 ├── ui/
+│   ├── theme.js            # Light / dark theme (follows the OS appearance, syncs window chrome)
+│   ├── console.js          # Console bar popovers, Advanced drawer closing, big readouts & emulsion plate
 │   ├── platform.js         # Operating system detection (macOS, Windows, Browser) & titlebar spacing
 │   ├── shortcuts.js        # Physical keycode (e.code) mapping & multilingual input shielding
 │   ├── telemetry.js        # Real-time negative metadata formatting (MP, aspect ratio, DX codes)
@@ -112,7 +111,7 @@ agbr-app/
 | **`Space` (Hold)** | Compare to Raw | Momentarily reveals original untouched negative |
 | **`C`** | Toggle Split View | Interactive A/B split divider slider |
 | **`[` / `]`** | Previous / Next Emulsion | Single-step cycling through 19 film stocks |
-| **`1` / `2` / `3` / `4`** | Film Format | Select Half Frame, 35mm, 120, or 4×5 Large format |
+| **`1` / `2` / `3`** | Film Format | Select 135, 120 or 4×5 |
 | **`Tab`** / **`\`** | Toggle Sidebar Console | Collapse/expand the parameter sidebar |
 | **`Cmd/Ctrl + +` / `−`** | Zoom In / Out | Scale canvas view |
 | **`0`** | Fit to Viewport | Reset pan offset and zoom to 100% fit |

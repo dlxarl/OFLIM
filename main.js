@@ -1,10 +1,20 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
 app.name = 'OFLIM';
 
 let mainWindow;
+
+// Native window chrome colors, kept in sync with the renderer's light / dark theme (style.css --paper)
+const THEME_CHROME = {
+  light: { background: '#F4F4F4', symbol: '#3C3C3C' },
+  dark: { background: '#3C3C3C', symbol: '#F4F4F4' }
+};
+
+function initialChrome() {
+  return nativeTheme.shouldUseDarkColors ? THEME_CHROME.dark : THEME_CHROME.light;
+}
 
 function createWindow() {
   const isMac = process.platform === 'darwin';
@@ -23,15 +33,15 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: 'OFLIM — Silver Bromide B&W Film Lab',
-    backgroundColor: '#08080a',
+    backgroundColor: initialChrome().background,
     titleBarStyle: 'hidden',
     ...(isMac ? {
-      trafficLightPosition: { x: 18, y: 18 }
+      trafficLightPosition: { x: 18, y: 15 }
     } : {
       titleBarOverlay: {
-        color: '#0f0f13',
-        symbolColor: '#f4f4ee',
-        height: 48
+        color: initialChrome().background,
+        symbolColor: initialChrome().symbol,
+        height: 44
       }
     }),
     webPreferences: {
@@ -40,7 +50,9 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: false
     },
-    icon: path.join(__dirname, 'assets', 'AppIcon.icns')
+    icon: process.platform === 'win32'
+      ? path.join(__dirname, 'assets', 'icon.ico')
+      : path.join(__dirname, 'assets', 'AppIcon.icns')
   });
 
   mainWindow.on('enter-full-screen', () => {
@@ -234,6 +246,21 @@ ipcMain.handle('dialog:saveFile', async (event, { defaultName, dataUrl }) => {
 });
 
 ipcMain.handle('window:isFullScreen', () => mainWindow ? mainWindow.isFullScreen() : false);
+
+ipcMain.on('theme:set', (event, theme) => {
+  const chrome = THEME_CHROME[theme];
+  if (!chrome) return;
+  // themeSource stays 'system' so the page keeps following the OS appearance
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.setBackgroundColor(chrome.background);
+  if (process.platform !== 'darwin' && typeof mainWindow.setTitleBarOverlay === 'function') {
+    try {
+      mainWindow.setTitleBarOverlay({ color: chrome.background, symbolColor: chrome.symbol, height: 44 });
+    } catch (e) {
+      console.warn('Could not update title bar overlay:', e);
+    }
+  }
+});
 
 app.whenReady().then(() => {
   createWindow();
