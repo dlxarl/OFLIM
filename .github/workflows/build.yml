@@ -1,0 +1,112 @@
+# Reusable: package OFLIM for every platform from one commit.
+# Called by ci.yml (pull requests) and release.yml (draft releases).
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to build
+        required: true
+        type: string
+      retention-days:
+        description: How long to keep the build artifacts
+        required: false
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS arm64
+            os: macos-latest
+            script: build:mac
+            target: macos-arm64
+            out: OFLIM-darwin-arm64
+          - label: macOS x64
+            os: macos-latest
+            script: build:mac:x64
+            target: macos-x64
+            out: OFLIM-darwin-x64
+          - label: Windows x64
+            os: windows-latest
+            script: build:win
+            target: windows-x64
+            out: OFLIM-win32-x64
+          - label: Linux x64
+            os: ubuntu-latest
+            script: build:linux
+            target: linux-x64
+            out: OFLIM-linux-x64
+    env:
+      # The packager downloads the Electron build for the target itself
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Package
+        run: npm run ${{ matrix.script }}
+
+      - name: Read version
+        id: meta
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # Packaging changes the bundle, so the Electron signature must be redone (ad-hoc, no
+      # Developer ID): without it the arm64 build refuses to launch.
+      - name: Ad-hoc sign (macOS)
+        if: runner.os == 'macOS'
+        run: codesign --force --deep --sign - "dist/${{ matrix.out }}/OFLIM.app"
+
+      - name: Archive (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p release
+          ditto -c -k --sequesterRsrc --keepParent "dist/${{ matrix.out }}/OFLIM.app" \
+            "release/OFLIM-${{ steps.meta.outputs.version }}-${{ matrix.target }}.zip"
+
+      - name: Archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          7z a -tzip "release/OFLIM-${{ steps.meta.outputs.version }}-${{ matrix.target }}.zip" "./dist/${{ matrix.out }}"
+
+      - name: Archive (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p release
+          tar -C dist -czf "release/OFLIM-${{ steps.meta.outputs.version }}-${{ matrix.target }}.tar.gz" "${{ matrix.out }}"
+
+      - name: SHA-256
+        shell: bash
+        working-directory: release
+        run: |
+          for f in OFLIM-*; do
+            if command -v sha256sum >/dev/null; then sha256sum "$f"; else shasum -a 256 "$f"; fi > "$f.sha256"
+          done
+          cat ./*.sha256 >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oflim-${{ matrix.target }}
+          path: release/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}

@@ -142,17 +142,30 @@ npm install
 npm start
 ```
 
-### Packaging for Apple Silicon (macOS arm64)
+### Tests
 
 ```bash
-# Compile and build the standalone OFLIM.app bundle
-npm run build:mac
+npm test    # node --test: preset catalog, shader/uniform wiring, grain, syntax of every script
 ```
 
-The resulting standalone macOS bundle will be located at:
-```
-agbr-app/dist/OFLIM-darwin-arm64/OFLIM.app
-```
+### Packaging
+
+| Command | Output |
+| --- | --- |
+| `npm run build:mac` | `dist/OFLIM-darwin-arm64/OFLIM.app` (Apple Silicon) |
+| `npm run build:mac:x64` | `dist/OFLIM-darwin-x64/OFLIM.app` (Intel) |
+| `npm run build:win` | `dist/OFLIM-win32-x64/` |
+| `npm run build:linux` | `dist/OFLIM-linux-x64/` |
+
+The app version comes from `version` in `package.json`.
+
+### CI & releases (GitHub Actions)
+
+- **`ci.yml`**: tests on every push; pull requests into `main` are also packaged for all four targets (artifacts kept 7 days).
+- **`build.yml`**: reusable packaging for macOS arm64, macOS x64, Windows x64 and Linux x64, each archive with a `.sha256`.
+- **`release.yml`**: when a pull request is merged into `main` (or run by hand for the latest / a given merged PR), it takes the merge commit, requires GitHub to show it as **Verified**, reads the version and, if `v<version>` is not tagged yet, runs the tests, builds every target, writes `SHA256SUMS.txt`, tags the commit and opens a **draft** release with the archives. Bump `version` in `package.json` to cut a new release; publish the draft by hand.
+
+macOS builds are ad-hoc signed, not notarized: after unzipping run `xattr -dr com.apple.quarantine OFLIM.app` once if macOS reports the app as damaged.
 
 ---
 
