@@ -6,10 +6,10 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "build:mac": "electron-packager . OFLIM --platform=darwin --icon=build/icon.icns --app-bundle-id=com.oflim.desktop --app-category-type=public.app-category.photography --out=dist --overwrite --prune=true --ignore=\"^/(\\.github|\\.claude|tests|dist|release)(/|$)\" --ignore=\"^/build/icon\\.iconset(/|$)\" --arch=arm64",
-    "build:mac:x64": "electron-packager . OFLIM --platform=darwin --icon=build/icon.icns --app-bundle-id=com.oflim.desktop --app-category-type=public.app-category.photography --out=dist --overwrite --prune=true --ignore=\"^/(\\.github|\\.claude|tests|dist|release)(/|$)\" --ignore=\"^/build/icon\\.iconset(/|$)\" --arch=x64",
-    "build:win": "electron-packager . OFLIM --platform=win32 --arch=x64 --icon=build/icon.ico --out=dist --overwrite --prune=true --ignore=\"^/(\\.github|\\.claude|tests|dist|release)(/|$)\" --ignore=\"^/build/icon\\.iconset(/|$)\"",
-    "build:linux": "electron-packager . OFLIM --platform=linux --arch=x64 --out=dist --overwrite --prune=true --ignore=\"^/(\\.github|\\.claude|tests|dist|release)(/|$)\" --ignore=\"^/build/icon\\.iconset(/|$)\""
+    "build:mac": "electron-packager . OFLIM --platform=darwin --icon=build/icon.icns --app-bundle-id=com.oflim.desktop --app-category-type=public.app-category.photography --out=dist --overwrite --prune=true --ignore=\"^/(\\.github|\\.claude|tests|docs|dist|release)(/|$)\" --ignore=\"^/build/icon\\.iconset(/|$)\" --arch=arm64",
+    "build:mac:x64": "electron-packager . OFLIM --platform=darwin --icon=build/icon.icns --app-bundle-id=com.oflim.desktop --app-category-type=public.app-category.photography --out=dist --overwrite --prune=true --ignore=\"^/(\\.github|\\.claude|tests|docs|dist|release)(/|$)\" --ignore=\"^/build/icon\\.iconset(/|$)\" --arch=x64",
+    "build:win": "electron-packager . OFLIM --platform=win32 --arch=x64 --icon=build/icon.ico --out=dist --overwrite --prune=true --ignore=\"^/(\\.github|\\.claude|tests|docs|dist|release)(/|$)\" --ignore=\"^/build/icon\\.iconset(/|$)\"",
+    "build:linux": "electron-packager . OFLIM --platform=linux --arch=x64 --out=dist --overwrite --prune=true --ignore=\"^/(\\.github|\\.claude|tests|docs|dist|release)(/|$)\" --ignore=\"^/build/icon\\.iconset(/|$)\""
   },
   "keywords": [
     "oflim",
