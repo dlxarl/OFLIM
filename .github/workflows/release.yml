@@ -1,0 +1,199 @@
+# Draft release from the last merged pull request into main.
+#
+# 1. resolve: takes the merge commit of the PR (or, run by hand, of the latest merged PR),
+#    requires GitHub to show it as Verified (signed), reads the version from package.json
+#    and stops quietly if the tag v<version> already exists (bump the version to release).
+# 2. test + build: runs the test suite and packages macOS arm64 / x64, Windows x64 and
+#    Linux x64 from exactly that commit.
+# 3. release: SHA256SUMS.txt over all archives, tag v<version> on the commit and a draft
+#    GitHub release with the archives, checksums and generated notes. Publish it by hand.
+name: Release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to release (empty = latest merged into main)
+        required: false
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Set to 'false' to allow releasing commits that GitHub does not show as Verified
+  REQUIRE_VERIFIED_COMMIT: 'true'
+
+jobs:
+  resolve:
+    name: Resolve commit & version
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      pr: ${{ steps.commit.outputs.pr }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      skip: ${{ steps.version.outputs.skip }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Find the merged pull request commit
+        id: commit
+        env:
+          EVENT: ${{ github.event_name }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          EVENT_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          INPUT_PR: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            pr="$EVENT_PR"; sha="$EVENT_SHA"
+          elif [ -n "$INPUT_PR" ]; then
+            pr="$INPUT_PR"
+            read -r state sha < <(gh pr view "$pr" --repo "$REPO" --json state,mergeCommit \
+              --jq '[.state, (.mergeCommit.oid // "")] | @tsv')
+            if [ "$state" != "MERGED" ] || [ -z "$sha" ]; then
+              echo "::error::PR #$pr is not merged"; exit 1
+            fi
+          else
+            read -r pr sha < <(gh pr list --repo "$REPO" --base main --state merged --limit 50 \
+              --json number,mergedAt,mergeCommit \
+              --jq 'sort_by(.mergedAt) | last | [.number, .mergeCommit.oid] | @tsv')
+            if [ -z "${sha:-}" ]; then echo "::error::No merged pull request into main"; exit 1; fi
+          fi
+          echo "Release candidate: PR #$pr, commit $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+
+      - name: Require a Verified commit
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          read -r verified reason < <(gh api "repos/$REPO/commits/$SHA" \
+            --jq '[.commit.verification.verified, .commit.verification.reason] | @tsv')
+          echo "Signature: verified=$verified ($reason)"
+          if [ "$verified" != "true" ] && [ "$REQUIRE_VERIFIED_COMMIT" = "true" ]; then
+            echo "::error::Commit $SHA is not Verified on GitHub ($reason)"; exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.commit.outputs.sha }}
+
+      - name: Version & tag
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Tag $tag already exists, nothing to release. Bump the version in package.json to cut a new release."
+            echo "Tag \`$tag\` already exists: no release. Bump \`version\` in package.json." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    name: Tests
+    needs: resolve
+    if: needs.resolve.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build:
+    name: Build
+    needs: [resolve, test]
+    if: needs.resolve.outputs.skip == 'false'
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+      retention-days: 30
+
+  release:
+    name: Draft release
+    needs: [resolve, build]
+    if: needs.resolve.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ needs.resolve.outputs.sha }}
+      PR: ${{ needs.resolve.outputs.pr }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oflim-*
+          path: release
+          merge-multiple: true
+
+      - name: SHA256SUMS.txt
+        working-directory: release
+        run: |
+          set -euo pipefail
+          # The archives must still match the checksums computed on each build runner
+          cat ./*.sha256 | sha256sum --check
+          rm -f ./*.sha256
+          sha256sum OFLIM-* | tee SHA256SUMS.txt
+
+      - name: Tag the commit
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" >/dev/null
+          echo "Tagged $SHA as $TAG"
+
+      - name: Release notes
+        run: |
+          set -euo pipefail
+          {
+            echo "Built from #$PR, commit \`$SHA\`."
+            echo
+            echo "| File | SHA-256 |"
+            echo "| --- | --- |"
+            while read -r hash file; do echo "| \`$file\` | \`$hash\` |"; done < release/SHA256SUMS.txt
+            echo
+            echo "macOS builds are not notarized. After unzipping, run"
+            echo "\`xattr -dr com.apple.quarantine OFLIM.app\` once if macOS says the app is damaged."
+            echo
+            gh api "repos/$REPO/releases/generate-notes" -f tag_name="$TAG" -f target_commitish="$SHA" --jq .body
+          } > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create draft release
+        run: |
+          gh release create "$TAG" release/* \
+            --repo "$REPO" \
+            --draft \
+            --verify-tag \
+            --title "OFLIM $VERSION" \
+            --notes-file notes.md

@@ -15,20 +15,19 @@ class UIComponents {
       const cassette = document.createElement('div');
       cassette.className = `film-cassette ${idx === activeIndex ? 'active' : ''}`;
       cassette.dataset.index = idx;
-
-      // Authentic DX code stripes simulation
-      const dxStripes = '||||||||'.split('').map((_, i) => `<span style="opacity: ${i % 2 === 0 ? 0.9 : 0.3};">|</span>`).join('');
+      // Position in the strip drives the tile's grey tone (see .film-cassette in style.css)
+      const tone = idx / Math.max(1, presets.length - 1);
+      cassette.style.setProperty('--tone', tone.toFixed(3));
+      if (tone > 0.5) cassette.classList.add('is-deep');
+      cassette.title = `${preset.brand} ${preset.name} · ISO ${preset.iso} · ${preset.year}`;
 
       cassette.innerHTML = `
-        <div class="cassette-top">
+        <span class="cassette-code">${preset.code}</span>
+        <span class="cassette-meta">
           <span class="cassette-brand">${preset.brand}</span>
+          <span class="cassette-name">${preset.name}</span>
           <span class="cassette-iso-pill">ISO ${preset.iso}</span>
-        </div>
-        <div class="cassette-name">${preset.name}</div>
-        <div class="cassette-bottom">
-          <span class="cassette-year">${preset.year}</span>
-          <span class="cassette-dx-code">${preset.code} ${dxStripes}</span>
-        </div>
+        </span>
       `;
 
       cassette.addEventListener('click', () => {
