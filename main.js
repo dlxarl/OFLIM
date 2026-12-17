@@ -34,10 +34,9 @@ function createWindow() {
     minHeight: 700,
     title: 'OFLIM — Silver Bromide B&W Film Lab',
     backgroundColor: initialChrome().background,
-    titleBarStyle: 'hidden',
-    ...(isMac ? {
-      trafficLightPosition: { x: 18, y: 15 }
-    } : {
+    // macOS: native window buttons at the system's own inset (no custom position)
+    titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
+    ...(isMac ? {} : {
       titleBarOverlay: {
         color: initialChrome().background,
         symbolColor: initialChrome().symbol,
@@ -52,7 +51,9 @@ function createWindow() {
     },
     icon: process.platform === 'win32'
       ? path.join(__dirname, 'assets', 'icon.ico')
-      : path.join(__dirname, 'assets', 'AppIcon.icns')
+      : process.platform === 'linux'
+        ? path.join(__dirname, 'assets', 'icon.png')
+        : path.join(__dirname, 'assets', 'AppIcon.icns')
   });
 
   mainWindow.on('enter-full-screen', () => {
