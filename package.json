@@ -1,6 +1,6 @@
 {
   "name": "oflim-desktop",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "OFLIM — Silver Bromide B&W Film Simulation & Darkroom Processor",
   "main": "main.js",
   "scripts": {
