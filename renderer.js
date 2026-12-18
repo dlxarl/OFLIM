@@ -604,20 +604,51 @@ document.addEventListener('DOMContentLoaded', () => {
       isDraggingSplit = false;
     });
 
-    // Touch / Gestures for Touchscreens & Multi-Touch Trackpads
+    // Touch: one finger pans, two pinch, double tap zooms, press and hold shows the original
     let initialPinchDistance = null;
     let initialPinchZoom = 1.0;
+    let touchStart = null;   // { x, y, t } of the gesture's first finger
+    let touchMoved = false;
+    let holdTimer = null;
+    let holdComparing = false;
+    let lastTap = null;
+
+    const cancelHold = () => {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    };
+
+    const startPanFrom = (t) => {
+      isPanning = true;
+      startPanX = t.clientX - panX;
+      startPanY = t.clientY - panY;
+    };
 
     canvasWrapper.addEventListener('touchstart', (e) => {
+      if (e.target.closest('#splitHandle') || e.target.closest('#zoomHud') || e.target.closest('button')) return;
+      if (!previewImage) return;
+
       if (e.touches.length === 2) {
+        cancelHold();
+        touchMoved = true;
         const dx = e.touches[0].clientX - e.touches[1].clientX;
         const dy = e.touches[0].clientY - e.touches[1].clientY;
         initialPinchDistance = Math.hypot(dx, dy);
         initialPinchZoom = zoomLevel;
+        isPanning = false;
       } else if (e.touches.length === 1) {
-        isPanning = true;
-        startPanX = e.touches[0].clientX - panX;
-        startPanY = e.touches[0].clientY - panY;
+        const t = e.touches[0];
+        touchStart = { x: t.clientX, y: t.clientY, t: performance.now() };
+        touchMoved = false;
+        startPanFrom(t);
+        cancelHold();
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          if (!touchMoved) {
+            holdComparing = true;
+            setComparing(true);
+          }
+        }, 420);
       }
     }, { passive: true });
 
@@ -628,19 +659,54 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentDistance = Math.hypot(dx, dy);
         const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
         const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        const ratio = currentDistance / initialPinchDistance;
-        setZoom(initialPinchZoom * ratio, midX, midY);
+        setZoom(initialPinchZoom * (currentDistance / initialPinchDistance), midX, midY);
       } else if (e.touches.length === 1 && isPanning) {
-        panX = e.touches[0].clientX - startPanX;
-        panY = e.touches[0].clientY - startPanY;
+        const t = e.touches[0];
+        if (touchStart && Math.hypot(t.clientX - touchStart.x, t.clientY - touchStart.y) > 8) {
+          touchMoved = true;
+          cancelHold();
+        }
+        if (holdComparing) return; // keep the print still while the original is shown
+        panX = t.clientX - startPanX;
+        panY = t.clientY - startPanY;
         updateCanvasTransform();
       }
     }, { passive: true });
 
-    canvasWrapper.addEventListener('touchend', (e) => {
+    const endTouch = (e) => {
       if (e.touches.length < 2) initialPinchDistance = null;
-      if (e.touches.length === 0) isPanning = false;
-    });
+      // A finger left after a pinch: keep panning from where the other one is
+      if (e.touches.length === 1) {
+        startPanFrom(e.touches[0]);
+        return;
+      }
+      if (e.touches.length > 0) return;
+
+      isPanning = false;
+      cancelHold();
+      if (holdComparing) {
+        holdComparing = false;
+        setComparing(false);
+        lastTap = null;
+        return;
+      }
+
+      // Double tap: zoom in on the spot, or back to fit
+      if (e.type === 'touchend' && touchStart && !touchMoved && performance.now() - touchStart.t < 280) {
+        const now = performance.now();
+        if (lastTap && now - lastTap.t < 320 && Math.hypot(touchStart.x - lastTap.x, touchStart.y - lastTap.y) < 30) {
+          if (zoomLevel > 1.05) resetZoom();
+          else setZoom(2.5, touchStart.x, touchStart.y);
+          lastTap = null;
+        } else {
+          lastTap = { x: touchStart.x, y: touchStart.y, t: now };
+        }
+      }
+      touchStart = null;
+    };
+
+    canvasWrapper.addEventListener('touchend', endTouch);
+    canvasWrapper.addEventListener('touchcancel', endTouch);
   }
 
   // 10. Split View Slider
@@ -663,11 +729,23 @@ document.addEventListener('DOMContentLoaded', () => {
     triggerRender();
   }
 
-  splitHandle.addEventListener('mousedown', (e) => {
+  // Pointer events, so the split line follows a finger as well as the mouse
+  splitHandle.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     e.stopPropagation();
     isDraggingSplit = true;
+    try { splitHandle.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
   });
+
+  splitHandle.addEventListener('pointermove', (e) => {
+    if (!isDraggingSplit || !canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 0) updateSplitPosition((e.clientX - rect.left) / rect.width);
+  });
+
+  const endSplitDrag = () => { isDraggingSplit = false; };
+  splitHandle.addEventListener('pointerup', endSplitDrag);
+  splitHandle.addEventListener('pointercancel', endSplitDrag);
 
   // 9. Compare Mode Toggle
   function setComparing(state) {
@@ -740,11 +818,34 @@ document.addEventListener('DOMContentLoaded', () => {
           showToast(`Saved full-res master: ${res.filePath}`);
         }
       } else {
-        const a = document.createElement('a');
-        a.download = defaultName;
-        a.href = dataUrl;
-        a.click();
-        showToast(`Exported ${defaultName}`);
+        // Decode in place: the page's CSP does not allow fetching data: URLs
+        const [head, body] = dataUrl.split(',');
+        const bin = atob(body);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg' });
+        const file = new File([blob], defaultName, { type: blob.type || 'image/jpeg' });
+        const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+        // Phones and tablets: the share sheet, which can save straight to Photos
+        if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: defaultName });
+            showToast(`Exported ${defaultName}`);
+          } catch (err) {
+            if (err && err.name !== 'AbortError') throw err;
+          }
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.download = defaultName;
+          a.href = url;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          showToast(`Exported ${defaultName}`);
+        }
       }
     } catch (err) {
       console.error('Master export error:', err);

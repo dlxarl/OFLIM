@@ -1,6 +1,6 @@
 # OFLIM
 
-**Black & white film simulation and darkroom for macOS, Windows and Linux.**
+**Black & white film simulation and darkroom for macOS, Windows, Linux and the web.**
 
 <p align="center">
   <img width="1360" height="900" alt="OFLIM 2.0 with the Kodak 400 TX preset" src="docs/screenshot.png" />
@@ -9,6 +9,18 @@
 OFLIM turns colour photos into black & white film. Pick one of 19 film stocks, choose a format, a colour filter, density and push/pull, and export a full-resolution master. Everything renders live on the GPU (WebGL 2), so changes appear instantly, even on large files.
 
 ---
+
+## Web version
+
+**[oflim.zinchuk.dev](https://oflim.zinchuk.dev)** runs the same app in the browser, on a computer or a phone. Photos never leave the device.
+
+It is a PWA, so you can install it as an app:
+
+- **iPhone / iPad (Safari):** Share → **Add to Home Screen**.
+- **Android (Chrome):** menu → **Install app**.
+- **Desktop (Chrome, Edge):** the install icon in the address bar.
+
+After the first visit it also works offline.
 
 ## Download
 
@@ -46,6 +58,7 @@ xattr -dr com.apple.quarantine OFLIM.app
 - **Undo / redo** for every change.
 - **Zoom and pan** with the trackpad (pinch, two-finger scroll), the mouse or the zoom panel.
 - **Light and dark theme** that follows the system.
+- **Phone and tablet layout** with touch gestures, in the web version.
 
 ## Using OFLIM
 
@@ -59,6 +72,14 @@ xattr -dr com.apple.quarantine OFLIM.app
    You can also change a value without opening its scale: hover over the control and scroll.
 4. **Advanced** opens the tone curve, grain and negative details.
 5. Press **Export** (`S`) to save the full-resolution master.
+
+### On a phone or tablet
+
+- **Choose file** opens your photo library or the camera.
+- Swipe the film strip to pick a film. Tap a control to open its scale, then swipe or tap a value.
+- **Pinch** to zoom, drag to pan, **double tap** to zoom in or back to fit.
+- **Press and hold** the photo to see the original.
+- **Export** opens the share sheet, so you can save the result to Photos.
 
 ## Film stocks
 
@@ -138,13 +159,22 @@ npm start      # run the app
 npm test       # run the tests
 ```
 
+The web version is the same folder served as static files; nothing is built. To try it locally:
+
+```bash
+python3 -m http.server 5178
+```
+
+Then open http://localhost:5178. The service worker only runs over `https` or on `localhost`; inside Electron it is never registered.
+
 The tests check:
 
 - the film catalogue;
 - that the shader matches the uniforms the code sets;
 - that grain is repeatable;
 - that every script parses;
-- that the version shown in the app matches `package.json`.
+- that the version shown in the app matches `package.json`;
+- that the web manifest, icons and offline cache cover every file the page uses.
 
 ### Building
 
@@ -177,7 +207,10 @@ The GitHub Actions workflows live in `.github/workflows`:
 ├── preload.js         Safe bridge between the window and the main process
 ├── renderer.js        App logic: state, history, presets, rendering, export
 ├── index.html         Layout
-├── style.css          Design and themes
+├── style.css          Design, themes, phone and tablet layouts
+├── manifest.webmanifest  Web app manifest (PWA)
+├── sw.js              Service worker: offline cache for the web version
+├── favicon.ico        Browser tab icon
 ├── engine/
 │   ├── presets.js     Film stocks, formats, colour filters, tone curves
 │   └── processor.js   WebGL 2 renderer and grain
@@ -187,9 +220,10 @@ The GitHub Actions workflows live in `.github/workflows`:
 │   ├── shortcuts.js   Keyboard shortcuts
 │   ├── theme.js       Light / dark theme
 │   ├── telemetry.js   Photo details
-│   └── platform.js    OS detection
+│   ├── platform.js    OS detection
+│   └── pwa.js         Web only: service worker and "Open with OFLIM"
 ├── tests/             node --test suites
-├── assets/            Icons and fonts
+├── assets/            Icons and fonts; assets/pwa holds the web app icons
 ├── build/             Icons for packaging
 ├── docs/              README images
 └── .github/workflows  CI and releases

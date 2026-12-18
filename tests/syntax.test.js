@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const SOURCES = ['main.js', 'preload.js', 'renderer.js']
+const SOURCES = ['main.js', 'preload.js', 'renderer.js', 'sw.js']
   .concat(['engine', 'ui'].flatMap(dir =>
     fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.js')).map(f => `${dir}/${f}`)));
 

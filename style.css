@@ -80,6 +80,14 @@
   --dock-h: 104px;
   --bar-h: 112px;
 
+  /* Stage padding around the print; the canvas is sized from these */
+  --stage-top: calc(var(--header-h) + 8px);
+  --stage-x: 40px;
+  --stage-bottom: 32px;
+
+  /* Visible viewport height: on phones 100vh includes the browser's toolbars */
+  --vh: 100vh;
+
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -104,7 +112,7 @@ body {
   font-weight: 500;
   font-size: 13px;
   overflow: hidden;
-  height: 100vh;
+  height: var(--vh);
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
@@ -202,7 +210,7 @@ body.os-linux header.app-header { padding-right: 130px; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(var(--header-h) + 8px) 40px 32px;
+  padding: var(--stage-top) var(--stage-x) var(--stage-bottom);
   overflow: hidden;
 }
 
@@ -228,8 +236,8 @@ body.os-linux header.app-header { padding-right: 130px; }
 
 canvas#mainCanvas {
   /* Fit inside the stage: window minus header, stage padding, film strip and console bar */
-  max-width: calc(100vw - 80px);
-  max-height: calc(100vh - var(--header-h) - 8px - 32px - var(--dock-h) - var(--bar-h) - 1px);
+  max-width: calc(100vw - 2 * var(--stage-x));
+  max-height: calc(var(--vh) - var(--stage-top) - var(--stage-bottom) - var(--dock-h) - var(--bar-h) - 1px);
   display: block;
   pointer-events: auto;
 }
@@ -1607,4 +1615,338 @@ body.has-negative .preset-plate {
 
 .fullbar-done:hover {
   background: var(--bar-hover);
+}
+
+
+/* ==========================================================================
+   Touch screens (phones, tablets, the installed web app)
+   ========================================================================== */
+@supports (height: 100dvh) {
+  :root { --vh: 100dvh; }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overscroll-behavior: none;
+}
+
+/* Gestures on the print are ours: pan, pinch, double tap, press and hold */
+.canvas-wrapper {
+  touch-action: none;
+}
+
+button,
+.film-cassette,
+.fb-item {
+  touch-action: manipulation;
+}
+
+.drop-sub .for-touch { display: none; }
+
+@media (hover: none) and (pointer: coarse) {
+  .drop-sub .for-pointer { display: none; }
+  .drop-sub .for-touch { display: inline; }
+  kbd { display: none; }
+
+  /* Pinch and double tap replace the zoom buttons */
+  .viewport-zoom-hud { display: none !important; }
+
+  /* No sticky hover states after a tap */
+  .film-cassette:hover { filter: none; }
+  .film-cassette:hover .cassette-meta { opacity: 0; transform: translateY(4px); }
+  .film-cassette.active .cassette-meta { opacity: 1; transform: none; }
+  .console-control:hover,
+  .tool-btn:hover,
+  .zoom-hud-btn:hover,
+  .fullbar-done:hover { background: transparent; }
+  .console-item.open .console-control,
+  .console-control.active,
+  .tool-btn.active { background: var(--bar-active); }
+  .tool-btn:hover { opacity: 0.78; }
+  .tool-btn.active { opacity: 1; }
+  .zoom-hud-btn:hover::after,
+  .console-control:hover::after { transform: scaleX(0); }
+  .console-item.open .console-control::after,
+  .console-control.active::after { transform: scaleX(1); }
+
+  /* Larger thumbs for fingers */
+  input[type="range"] { height: 30px; }
+  input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -10px; }
+  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+  .btn-step { width: 40px; }
+  .control-stepper { height: 36px; }
+  .control-stepper .control-value { line-height: 34px; }
+}
+
+/* ==========================================================================
+   Phones and tablets in portrait: stage on top, film strip, two-row console
+   ========================================================================== */
+@media (max-width: 900px) and (min-height: 561px) {
+  :root {
+    --header-h: 0px;
+    --dock-h: 80px;
+    --bar-ctrl-h: 74px;
+    --bar-act-h: 58px;
+    --bar-h: calc(var(--bar-ctrl-h) + var(--bar-act-h) + env(safe-area-inset-bottom, 0px));
+
+    --stage-top: calc(env(safe-area-inset-top, 0px) + 66px);
+    --stage-x: 12px;
+    --stage-bottom: 12px;
+  }
+
+  header.app-header { display: none; }
+
+  /* Open screen */
+  .drop-reticle {
+    transform: none;
+    padding: 0 24px;
+  }
+
+  .drop-kicker { font-size: 9px; letter-spacing: 0.12em; }
+  .drop-title { font-size: 60px; margin: 14px 0 14px; }
+  .drop-sub { font-size: 14px; }
+  .drop-btn { margin-top: 24px; height: 52px; font-size: 16px; }
+
+  /* Emulsion plate: one line above the print instead of over it */
+  .preset-plate {
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    bottom: auto;
+    left: 14px;
+    right: 14px;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .pp-brand,
+  .pp-code-row .pp-tag { display: none; }
+  .pp-code { font-size: 44px; margin: 0 0 -1px -2px; }
+  .pp-name {
+    width: auto;
+    font-size: 13px;
+    padding: 0 0 0 10px;
+    border-top: none;
+    border-left: 1px solid currentColor;
+  }
+  .pp-meta {
+    width: auto;
+    margin-left: auto;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    font-size: 9px;
+  }
+
+  /* Film strip */
+  .film-carousel {
+    gap: 5px;
+    padding: 0 5px 5px;
+    scroll-padding: 0 5px;
+    overscroll-behavior-x: contain;
+  }
+
+  .film-cassette { flex-basis: 112px; }
+  .film-cassette::before { height: 3px; }
+  .cassette-code { top: 5px; left: 7px; font-size: 42px; }
+  .cassette-meta { left: 8px; right: 8px; bottom: 6px; font-size: 10px; }
+  .cassette-brand,
+  .cassette-iso-pill { display: none; }
+
+  /* Console: five controls on top, tools and Export below */
+  .console-bar {
+    display: grid;
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    grid-template-rows: var(--bar-ctrl-h) var(--bar-act-h);
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+  }
+
+  .console-controls,
+  .console-actions { display: contents; }
+
+  .console-item { grid-row: 1; grid-column: span 4; }
+
+  .console-control {
+    min-width: 0;
+    width: 100%;
+    padding: 0 2px;
+    gap: 7px;
+  }
+
+  .console-control::after { inset: 0 10px auto; }
+
+  .cc-value { height: 28px; font-size: 27px; }
+  .cc-value sup { font-size: 9px; }
+  .cc-swatch { width: 24px; height: 24px; border-width: 3.5px; }
+  .cc-label { font-size: 11.5px; letter-spacing: 0; }
+
+  .advanced-btn {
+    grid-row: 1;
+    grid-column: 17 / span 4;
+    min-width: 0;
+    border-left: none;
+  }
+
+  .advanced-btn .cc-value .ico { width: 26px; height: 26px; }
+
+  .tool-row {
+    grid-row: 2;
+    grid-column: 1 / span 13;
+    justify-content: space-around;
+    gap: 0;
+    padding: 0 4px;
+    border-top: 1px solid var(--line);
+  }
+
+  .tool-sep { display: none; }
+  .tool-btn { width: 40px; height: 44px; }
+  .tool-btn .ico { width: 20px; height: 20px; }
+
+  .export-btn {
+    grid-row: 2;
+    grid-column: 14 / span 7;
+    width: auto;
+    padding: 0 16px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .export-label { font-size: 23px; line-height: 1; }
+  .export-sub { display: none; }
+
+  /* The value scale replaces the top row only, so Export stays in reach */
+  .fullbar {
+    bottom: auto;
+    height: var(--bar-ctrl-h);
+  }
+
+  .fullbar-track {
+    padding: 0 18px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  }
+
+  .fb-item { min-width: 40px; padding: 0 7px; }
+  .fb-item.is-major { min-width: 46px; }
+  .fb-item.is-wide { padding: 0 16px; }
+  .fb-item.is-swatch { min-width: 54px; }
+  .fb-value,
+  .fb-item.is-active .fb-value { transform: translateY(-8px); height: 30px; }
+  .fb-item.is-active .fb-value { transform: translateY(-8px) scale(1.12); }
+  .fb-item.is-major .fb-value { font-size: 26px; }
+  .fb-item.is-minor .fb-value { font-size: 14px; }
+  .fb-value sup { font-size: 9px; }
+  .fb-swatch { width: 22px; height: 22px; border-width: 3.5px; }
+  .fb-item.is-active::before { left: 7px; right: 7px; }
+  .fb-item.is-active::after { bottom: 9px; font-size: 11.5px; }
+
+  .fullbar-done { min-width: 76px; font-size: 15px; }
+
+  /* Advanced settings: a sheet over the stage */
+  aside.control-sidebar {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: min(82%, 620px);
+    border-left: none;
+    border-top: 1px solid var(--rule);
+    overscroll-behavior: contain;
+  }
+
+  aside.control-sidebar.collapsed { transform: translateY(101%); }
+
+  .drawer-head { padding: 18px 18px 14px; }
+  .drawer-title { font-size: 34px; margin-top: 6px; }
+  .sidebar-section { padding: 18px 18px 22px; }
+
+  /* Toast below the status bar, never wider than the screen */
+  .toast-notice {
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    max-width: calc(100vw - 24px);
+    height: 40px;
+    font-size: 14px;
+    gap: 12px;
+    padding-right: 14px;
+  }
+}
+
+/* Very narrow phones */
+@media (max-width: 360px) and (min-height: 561px) {
+  .cc-value { font-size: 23px; }
+  .cc-label { font-size: 10.5px; }
+  .tool-btn { width: 36px; }
+  .export-label { font-size: 20px; }
+  .drop-title { font-size: 52px; }
+}
+
+/* ==========================================================================
+   Phones in landscape and other short windows
+   ========================================================================== */
+@media (max-height: 560px) {
+  :root {
+    --header-h: 0px;
+    --dock-h: 64px;
+    --bar-h: calc(74px + env(safe-area-inset-bottom, 0px));
+    --stage-top: calc(env(safe-area-inset-top, 0px) + 10px);
+    --stage-x: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --stage-bottom: 10px;
+  }
+
+  header.app-header { display: none; }
+
+  .film-carousel { gap: 5px; padding: 0 5px 5px; }
+  .film-cassette { flex-basis: 104px; }
+  .cassette-code { top: 4px; left: 7px; font-size: 36px; }
+  .cassette-meta { bottom: 5px; font-size: 9.5px; }
+  .cassette-brand,
+  .cassette-iso-pill { display: none; }
+
+  .console-bar {
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .console-control { min-width: 88px; padding: 0 8px; gap: 6px; }
+  .cc-value { height: 26px; font-size: 24px; }
+  .cc-value sup { font-size: 8px; }
+  .cc-swatch { width: 22px; height: 22px; border-width: 3.5px; }
+  .cc-label { font-size: 11px; }
+  .tool-row { padding: 0 4px; }
+  .tool-btn { width: 36px; }
+  .advanced-btn { min-width: 84px; }
+  .advanced-btn .cc-value .ico { width: 24px; height: 24px; }
+  .export-btn { width: 116px; padding: 0 16px; }
+  .export-label { font-size: 22px; }
+  .export-sub { display: none; }
+
+  .fb-item.is-major .fb-value { font-size: 24px; }
+  .fb-item.is-minor .fb-value { font-size: 13px; }
+  .fb-value,
+  .fb-item.is-active .fb-value { transform: translateY(-8px); }
+  .fb-item.is-active .fb-value { transform: translateY(-8px) scale(1.12); }
+  .fb-item.is-active::after { bottom: 8px; font-size: 11px; }
+  .fullbar-done { min-width: 84px; font-size: 14px; }
+
+  .preset-plate { left: max(14px, env(safe-area-inset-left, 0px)); bottom: 10px; }
+  .pp-brand { font-size: 10px; }
+  .pp-code { font-size: 40px; margin: 3px 0 5px -2px; }
+  .pp-name { font-size: 12px; width: 116px; padding-top: 5px; }
+  .pp-meta { width: 116px; font-size: 8px; white-space: nowrap; }
+
+  .viewport-zoom-hud { right: 12px; bottom: 10px; height: 38px; }
+  .zoom-hud-btn { width: 38px; }
+  .zoom-hud-value { min-width: 54px; font-size: 15px; }
+  .zoom-hud-btn.fit-btn { font-size: 14px; padding: 0 12px; }
+
+  .drop-title { font-size: 52px; margin: 10px 0 10px; }
+  .drop-btn { margin-top: 16px; height: 46px; }
+  .drop-reticle { transform: none; }
+
+  .drawer-head { padding: 16px 20px 14px; }
+  .drawer-title { font-size: 32px; }
 }
